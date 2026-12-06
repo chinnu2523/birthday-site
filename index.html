@@ -180,28 +180,71 @@ main{position:relative;z-index:1}
   fill:none;
   stroke:var(--accent);
   stroke-width:1;
-  opacity:.45;
+  opacity:.28;
 }
-.mandala .r{stroke:var(--text-2);opacity:.6}
-.lines{
+.mandala .r{stroke:var(--text-2);opacity:.5}
+.reel{
   position:relative;
-  z-index:3;
-  width:min(86vw,840px);
-  height:36svh;
+  z-index:2;
+  width:min(88vw,820px);
+  height:min(56svh,480px);
+  border-radius:12px;
+  border:1px solid var(--hairline-strong);
+  overflow:hidden;
+  background:#141311;
+  box-shadow:0 24px 64px rgba(0,0,0,.55);
+}
+.scene{
+  position:absolute;
+  inset:0;
+  margin:0;
+  opacity:0;
+  overflow:hidden;
+}
+.scene img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 14%;
+  will-change:transform;
+}
+.scene.diptych{
   display:grid;
-  place-items:center;
+  grid-template-columns:1fr 1fr;
+  gap:4px;
+  background:#141311;
+}
+.reel-scrim{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(20,19,17,.16) 0%,rgba(20,19,17,.36) 52%,rgba(20,19,17,.86) 100%);
+}
+.lines{
+  position:absolute;
+  z-index:3;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(80vw,740px);
+  height:min(52svh,440px);
+  display:grid;
+  place-items:end center;
+  padding-bottom:clamp(20px,4vh,40px);
+  pointer-events:none;
 }
 .ln{
   position:absolute;
-  inset:0;
-  display:grid;
-  place-items:center;
+  left:0;right:0;
+  bottom:clamp(20px,4vh,40px);
   text-align:center;
   font-family:var(--display);
   font-weight:400;
-  font-size:clamp(1.9rem,5.8vw,4rem);
+  font-size:clamp(1.7rem,4.4vw,3.1rem);
   line-height:1.12;
   color:var(--text);
+  text-shadow:0 2px 18px rgba(12,11,10,.75);
   opacity:0;
 }
 .finale{
@@ -293,8 +336,11 @@ main{position:relative;z-index:1}
   color:var(--text-2);
 }
 .rm .stage{height:auto;min-height:60svh;padding:96px 24px}
-.rm .ln{position:static;opacity:1;margin-bottom:16px}
-.rm .lines{height:auto;display:block}
+.rm .reel{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:12px}
+.rm .scene{position:static;opacity:1;aspect-ratio:4/3;border-radius:8px}
+.rm .reel-scrim{display:none}
+.rm .lines{position:static;transform:none;height:auto;display:block;padding-bottom:0;margin-top:20px}
+.rm .ln{position:static;opacity:1;margin-bottom:12px}
 .rm .finale{position:static;opacity:1;margin-top:24px}
 
 /* Portraits */
@@ -582,6 +628,16 @@ main{position:relative;z-index:1}
     <div class="filmtitle">A film for <span data-mom>Padmaja</span></div>
     <button class="play" id="play" type="button">Play film</button>
     <svg class="mandala" id="mandala" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+    <div class="reel" aria-hidden="true">
+      <figure class="scene"><img src="img/her1.jpg" alt=""></figure>
+      <figure class="scene"><img src="img/her2.jpg" alt=""></figure>
+      <figure class="scene diptych">
+        <img src="img/fam1.jpg" alt="">
+        <img src="img/fam2.jpg" alt="">
+      </figure>
+      <figure class="scene"><img src="img/fam3.jpg" alt=""></figure>
+      <div class="reel-scrim"></div>
+    </div>
     <div class="burst" id="burst" aria-hidden="true"></div>
     <div class="lines">
       <p class="ln">Some mothers raise you</p>
@@ -590,7 +646,7 @@ main{position:relative;z-index:1}
       <p class="ln">Thank you for being my second mother</p>
     </div>
     <div class="finale"><b>Happy Birthday</b><span>With all our love</span></div>
-    <div class="hud"><span class="rec">● Film</span><div class="bar"><i id="barfill"></i></div><span id="tc">00:00 / 00:24</span></div>
+    <div class="hud"><span class="rec">● Film</span><span id="scidx">01 / 05</span><div class="bar"><i id="barfill"></i></div><span id="tc">00:00 / 00:24</span></div>
   </div>
 </section>
 
@@ -921,16 +977,18 @@ if(reduce||!window.gsap||!window.ScrollTrigger){
   gsap.to("#m1",{xPercent:-40,ease:"none",scrollTrigger:{trigger:".band",start:"top bottom",end:"bottom top",scrub:true}});
   gsap.fromTo("#m2",{xPercent:-40},{xPercent:0,ease:"none",scrollTrigger:{trigger:".band",start:"top bottom",end:"bottom top",scrub:true}});
 
-  /* Pinned scroll film */
+  /* Pinned scroll film with animated photo scenes */
   mand.querySelectorAll(".p").forEach(e=>{e.style.strokeDasharray="1";e.style.strokeDashoffset="1"});
-  const lines=gsap.utils.toArray(".ln"),dots=[...bu.children];
+  const lines=gsap.utils.toArray(".ln"),scenes=gsap.utils.toArray(".scene"),dots=[...bu.children];
   const tl=gsap.timeline({
     defaults:{ease:"none"},
     scrollTrigger:{
       trigger:"#film",start:"top top",end:()=>"+="+innerHeight*4.5,scrub:.6,pin:true,anticipatePin:1,
       onUpdate:self=>{
         const s=Math.round(self.progress*24);
+        const idx=Math.min(5,Math.max(1,Math.floor(self.progress*5)+1));
         $("#tc").textContent="00:"+String(s).padStart(2,"0")+" / 00:24";
+        $("#scidx").textContent=String(idx).padStart(2,"0")+" / 05";
         $("#barfill").style.transform="scaleX("+self.progress+")";
       }
     }
@@ -940,12 +998,33 @@ if(reduce||!window.gsap||!window.ScrollTrigger){
     .to("#stage",{backgroundColor:"#2e231a",duration:8},8)
     .to("#stage",{backgroundColor:"#1c1a18",duration:8},16)
     .to(mand,{rotation:180,duration:24},0)
-    .fromTo(mand,{scale:.6},{scale:1.05,duration:24},0)
+    .fromTo(mand,{scale:.65},{scale:1.08,duration:24},0)
     .to(mand.querySelectorAll(".p"),{strokeDashoffset:0,duration:3,stagger:.15},0);
+
+  /* Photo scenes: Ken Burns zoom/pan + crossfades synchronized with captions */
+  const s1=scenes[0],s2=scenes[1],s3=scenes[2],s4=scenes[3];
+  tl.fromTo(s1,{opacity:0},{opacity:1,duration:1,ease},0.3)
+    .fromTo(s1.querySelector("img"),{scale:1.02,xPercent:-1.5},{scale:1.12,xPercent:1.5,duration:5.2},0.3)
+    .to(s1,{opacity:0,duration:.9,ease:"power2.in"},4.6)
+
+    .fromTo(s2,{opacity:0},{opacity:1,duration:1,ease},4.6)
+    .fromTo(s2.querySelector("img"),{scale:1.1,xPercent:1.2},{scale:1.02,xPercent:-1.2,duration:5.8},4.6)
+    .to(s2,{opacity:0,duration:.9,ease:"power2.in"},9.6)
+
+    .fromTo(s3,{opacity:0},{opacity:1,duration:1,ease},9.6)
+    .fromTo(s3.querySelectorAll("img")[0],{scale:1.06,yPercent:-2},{scale:1.01,yPercent:2,duration:5.8},9.6)
+    .fromTo(s3.querySelectorAll("img")[1],{scale:1.01,yPercent:2},{scale:1.06,yPercent:-2,duration:5.8},9.6)
+    .to(s3,{opacity:0,duration:.9,ease:"power2.in"},14.6)
+
+    .fromTo(s4,{opacity:0},{opacity:1,duration:1,ease},14.6)
+    .fromTo(s4.querySelector("img"),{scale:1.03,xPercent:1.5},{scale:1.12,xPercent:-1.5,duration:4.9},14.6)
+    .to(s4,{opacity:0,duration:.9,ease:"power2.in"},18.6)
+    .to(".reel",{opacity:0,scale:.96,duration:1,ease:"power2.in"},18.8);
+
   lines.forEach((ln,i)=>{
-    const t=1.2+i*4.5;
-    tl.fromTo(ln,{opacity:0,y:24},{opacity:1,y:0,duration:1,ease},t)
-      .to(ln,{opacity:0,y:-24,duration:.9,ease:"power2.in"},t+3.1);
+    const t=0.8+i*4.6;
+    tl.fromTo(ln,{opacity:0,y:18},{opacity:1,y:0,duration:.9,ease},t)
+      .to(ln,{opacity:0,y:-18,duration:.8,ease:"power2.in"},t+3.3);
   });
   tl.fromTo(".finale",{opacity:0,scale:.92},{opacity:1,scale:1,duration:1.4,ease},19.4)
     .fromTo(dots,{opacity:1,x:0,y:0,scale:.4},{opacity:0,x:i=>Math.cos(i/24*6.28)*(160+(i%3)*70),y:i=>Math.sin(i/24*6.28)*(160+(i%3)*70),scale:1.2,duration:2.6,ease},19.4)
